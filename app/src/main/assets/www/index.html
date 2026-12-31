@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0d16" />
+  <title>سراب: طريق الشمس — Mirage: Sun Highway</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Live Fullscreen 3D WebGL2 Canvas -->
+  <canvas id="gameCanvas" aria-label="سراب: طريق الشمس"></canvas>
+
+  <!-- Cinematic Speed & Nitro Vignette Overlay -->
+  <div id="fxVignette"></div>
+  <canvas id="speedLinesCanvas"></canvas>
+  <div id="crashFlash"></div>
+
+  <!-- ========== TITLE / SHOWCASE SCREEN (Unobstructed 3D Car View!) ========== -->
+  <section id="menuOverlay" class="screen active">
+    <div class="menu-top">
+      <div class="top-pills">
+        <span id="fpsBadgeMenu" class="pill mono">60 FPS</span>
+        <span id="bestBadge" class="pill gold-text">أفضل نتيجة: <b id="bestScoreMenu">0</b></span>
+      </div>
+      <div class="top-actions">
+        <button id="btnQualityMenu" class="icon-pill" title="جودة الرسوميات">ULTRA</button>
+        <button id="btnMuteMenu" class="icon-btn" title="الصوت" aria-label="كتم الصوت">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path class="snd-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="menu-hero">
+      <div class="brand-crest">
+        <h1 class="brand-ar">سـراب</h1>
+        <div class="brand-en">MIRAGE · SUN HIGHWAY</div>
+      </div>
+    </div>
+
+    <div class="menu-dock glass">
+      <div class="dock-row">
+        <div class="selector-group">
+          <span class="group-label">السيارة</span>
+          <div class="seg-group" id="carSelector">
+            <button data-car="mirage" class="seg active"><i class="swatch" style="background:#d61a20"></i>السراب GT</button>
+            <button data-car="bolt" class="seg"><i class="swatch" style="background:#c5d1e0"></i>البرق RS</button>
+            <button data-car="storm" class="seg"><i class="swatch" style="background:#1c1f26"></i>العاصفة X</button>
+          </div>
+        </div>
+
+        <div class="selector-group">
+          <span class="group-label">التوقيت</span>
+          <div class="seg-group" id="timeSelector">
+            <button data-time="sunset" class="seg active">الغروب</button>
+            <button data-time="dawn" class="seg">الفجر</button>
+            <button data-time="night" class="seg">الليل</button>
+          </div>
+        </div>
+
+        <div class="selector-group">
+          <span class="group-label">الطور</span>
+          <div class="seg-group" id="modeSelector">
+            <button data-mode="endless" class="seg active">انجراف حر</button>
+            <button data-mode="checkpoint" class="seg">سباق الوقت</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock-cta">
+        <button id="btnStart" class="btn-play">
+          <span>ابدأ القيادة</span>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M15.5 12L7 17.5V6.5L15.5 12z"/></svg>
+        </button>
+        <div class="keys-hint">لوحة المفاتيح: WASD / الأسهم · Space انجراف · Shift نيترو · C كاميرا</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== IN-GAME RACING HUD ========== -->
+  <section id="hudOverlay" class="screen">
+    <div class="hud-top">
+      <!-- Top-Right: Score & Mode Status -->
+      <div class="hud-stats glass-soft">
+        <div class="stat-main">
+          <span class="stat-label">النقاط</span>
+          <span id="hudScore" class="stat-val mono">0</span>
+        </div>
+        <div class="stat-sub-row">
+          <span class="mini-stat"><b id="hudDist" class="mono">0.0</b> كم</span>
+          <span id="hudTimeWrap" class="mini-stat hidden">الوقت: <b id="hudTime" class="mono gold-text">40</b> ث</span>
+          <span id="hudHpWrap" class="mini-stat">الهيكل <span class="hp-bar"><i id="hudHpFill"></i></span></span>
+        </div>
+      </div>
+
+      <!-- Top-Center: Dynamic Callouts & Active Drift Multiplier -->
+      <div class="hud-center">
+        <div id="driftBadge" class="drift-badge hidden">
+          <span class="drift-label">انجراف</span>
+          <span id="driftPoints" class="mono">+0</span>
+          <span id="driftMult" class="mult mono">×1</span>
+        </div>
+        <div id="calloutBanner" class="callout hidden">
+          <div id="calloutText" class="callout-text"></div>
+          <div id="calloutSub" class="callout-sub"></div>
+        </div>
+      </div>
+
+      <!-- Top-Left: Radar + Quick Utility Buttons -->
+      <div class="hud-left-col">
+        <div class="hud-utils">
+          <span id="fpsBadgeHud" class="pill mono">60 FPS</span>
+          <button id="btnCam" class="icon-btn sm" title="تغيير الكاميرا">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><polygon points="22 8 16 12 22 16 22 8"/></svg>
+          </button>
+          <button id="btnLights" class="icon-btn sm" title="المصابيح">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </button>
+          <button id="btnMuteHud" class="icon-btn sm" title="الصوت">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path class="snd-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+          <button id="btnPause" class="icon-btn sm" title="إيقاف مؤقت">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          </button>
+        </div>
+        <canvas id="radarCanvas" width="132" height="132"></canvas>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Touch Controls + High-Tech Tachometer / Speedometer -->
+    <div class="hud-bottom">
+      <!-- Steering Touch Controls (right side in RTL, placed physically left via dir="ltr") -->
+      <div class="controls-cluster" dir="ltr">
+        <div class="touch-left">
+          <button id="tLeft" class="touch-btn steer" aria-label="يسار">◀</button>
+          <button id="tRight" class="touch-btn steer" aria-label="يمين">▶</button>
+        </div>
+
+        <!-- Speedometer Gauge Centered-Right -->
+        <div class="gauge-wrap glass-soft">
+          <canvas id="rpmCanvas" width="180" height="122"></canvas>
+          <div class="gauge-readout">
+            <div id="hudSpeed" class="speed-num mono">0</div>
+            <div class="speed-meta">
+              <span class="unit">KM/H</span>
+              <span id="hudGear" class="gear mono">1</span>
+            </div>
+          </div>
+          <div class="nitro-track">
+            <span class="nitro-lbl">N₂O</span>
+            <div class="nitro-bar"><i id="hudNitroFill"></i></div>
+          </div>
+        </div>
+
+        <div class="touch-right">
+          <button id="tDrift" class="touch-btn action brake" aria-label="فرامل وانجراف">
+            <span>انجراف</span>
+          </button>
+          <button id="tNitro" class="touch-btn action nitro" aria-label="نيترو">
+            <span>نيترو</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== PAUSE MODAL ========== -->
+  <section id="pauseOverlay" class="screen modal-bg">
+    <div class="modal-card glass">
+      <h2>إيقاف مؤقت</h2>
+      <div class="toggle-list">
+        <label class="toggle-row">
+          <span>تسارع تلقائي ذكي</span>
+          <input type="checkbox" id="chkAutoThrottle" checked />
+        </label>
+        <label class="toggle-row">
+          <span>جودة الرسوميات</span>
+          <select id="selQuality">
+            <option value="ultra">Ultra (دقة فائقة)</option>
+            <option value="high">High (متوازن)</option>
+            <option value="smooth">Smooth (60 FPS سلس)</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="btnResume" class="btn-play sm">متابعة</button>
+        <button id="btnRestartPause" class="btn-sec">إعادة</button>
+        <button id="btnMenuPause" class="btn-sec">القائمة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== GAME OVER / RESULTS MODAL ========== -->
+  <section id="gameOverOverlay" class="screen modal-bg">
+    <div class="modal-card glass">
+      <div id="goReason" class="go-tag">انتهى السباق</div>
+      <h2 class="go-score mono" id="goScore">0</h2>
+      <div id="goNewBest" class="new-best hidden">🏆 رقم قياسي جديد!</div>
+      <div class="results-grid">
+        <div class="res-box"><span>أقصى سرعة</span><b id="goMaxSpeed" class="mono">0 كم/س</b></div>
+        <div class="res-box"><span>المسافة</span><b id="goDist" class="mono">0.0 كم</b></div>
+        <div class="res-box"><span>تجاوزات خطيرة</span><b id="goNear" class="mono">0</b></div>
+        <div class="res-box"><span>أطول انجراف</span><b id="goDrift" class="mono">0 م</b></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnReplay" class="btn-play sm">العب مجدداً</button>
+        <button id="btnMenuGo" class="btn-sec">القائمة الرئيسية</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WebGL Fallback Notice -->
+  <div id="errorBox" class="hidden">
+    <p>المتصفح أو الجهاز لا يدعم WebGL2 لتشغيل الرسوميات ثلاثية الأبعاد.</p>
+  </div>
+
+  <script src="js/math.js"></script>
+  <script src="js/shaders.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/meshes.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

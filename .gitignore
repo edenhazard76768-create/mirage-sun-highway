@@ -1,0 +1,5 @@
+build/
+scripts/mirage-release.jks
+*.log
+.DS_Store
+__pycache__/

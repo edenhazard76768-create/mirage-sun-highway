@@ -1,0 +1,58 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK (API 35)
+        uses: android-actions/setup-android@v3
+
+      - name: Install build-tools 35 & platform 35
+        run: sdkmanager "build-tools;35.0.0" "platforms;android-35"
+
+      - name: Generate launcher icons
+        run: |
+          python3 -m pip install pillow --quiet
+          python3 scripts/generate_icons.py
+
+      - name: Build & sign MirageHorizon.apk
+        run: |
+          chmod +x scripts/build_apk.sh
+          bash scripts/build_apk.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MirageHorizon-APK
+          path: dist/MirageHorizon.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/heads/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "سراب: طريق الشمس v1.0.${{ github.run_number }}"
+          body: |
+            ## 🏎️ سراب: طريق الشمس (Mirage: Sun Highway)
+            لعبة سباق وانجراف ثلاثية الأبعاد بواقعية عالية ودقة **60 FPS** مبنية بمحرك **WebGL2 PBR** مخصص بدون مكتبات ثقيلة.
+
+            ### 📥 التحميل والتثبيت:
+            قم بتحميل ملف `MirageHorizon.apk` أدناه وثبّته مباشرة على هاتف أندرويد (Android 7.0+ / OpenGL ES 3.0).
+          files: dist/MirageHorizon.apk
