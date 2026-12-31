@@ -4,7 +4,7 @@ import math
 import os
 from PIL import Image, ImageDraw, ImageFilter
 
-BASE = "/home/antigravity/mirage-horizon/app/src/main/res"
+BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "src", "main", "res")
 SIZES = {
     "mipmap-mdpi": 48,
     "mipmap-hdpi": 72,

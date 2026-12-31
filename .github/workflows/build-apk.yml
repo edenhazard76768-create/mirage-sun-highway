@@ -29,11 +29,6 @@ jobs:
           yes | "$SDKMGR" --licenses >/dev/null || true
           "$SDKMGR" "build-tools;35.0.0" "platforms;android-35"
 
-      - name: Generate launcher icons
-        run: |
-          python3 -m pip install pillow --quiet
-          python3 scripts/generate_icons.py
-
       - name: Build & sign MirageHorizon.apk
         run: |
           chmod +x scripts/build_apk.sh
